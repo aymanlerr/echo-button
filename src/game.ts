@@ -13,6 +13,8 @@ export type State = Readonly<{
   /** This run's moves, one per tick, so the current tick is run.length. */
   run: readonly Move[];
   echoes: readonly Echo[];
+  /** For each button, how long it stays on. Above 0 means on. */
+  charge: readonly number[];
 }>;
 
 const offsets: Record<Move, Pos> = {
@@ -25,13 +27,16 @@ const offsets: Record<Move, Pos> = {
 
 export function start(room: Room, pastRuns: readonly (readonly Move[])[] = []): State {
   const echoes = pastRuns.map((moves, i) => ({ kind: room.echoes[i]!, moves, pos: room.start }));
-  return { room, player: room.start, run: [], echoes };
+  return { room, player: room.start, run: [], echoes, charge: room.buttons.map(() => 0) };
 }
 
-const occupied = (state: State, pos: Pos): boolean =>
-  same(state.player, pos) || state.echoes.some((echo) => same(echo.pos, pos));
+export const buttonOn = (state: State, index: number): boolean => state.charge[index]! > 0;
 
-export const buttonOn = (state: State, index: number): boolean => occupied(state, state.room.buttons[index]!.pos);
+/** A held button is charged to one more than its linger, then runs down once it is left. */
+export const recharge = (room: Room, charge: readonly number[], actors: readonly Pos[]): number[] =>
+  room.buttons.map((button, i) =>
+    actors.some((pos) => same(pos, button.pos)) ? button.linger + 1 : Math.max(0, charge[i]! - 1),
+  );
 
 export const groupOn = (state: State, group: Group): boolean =>
   state.room.buttons.every((button, i) => button.group !== group || buttonOn(state, i));
@@ -49,12 +54,10 @@ export function walk(room: Room, open: (group: Group) => boolean, from: Pos, mov
 /** One tick. Everyone moves at once, against the doors as they were when the tick began. */
 function tick(state: State, move: Move): State {
   const go = (from: Pos, m: Move) => walk(state.room, (group) => groupOn(state, group), from, m);
-  return {
-    ...state,
-    player: go(state.player, move),
-    run: [...state.run, move],
-    echoes: moveEchoes(state.echoes, state.run.length, go),
-  };
+  const player = go(state.player, move);
+  const echoes = moveEchoes(state.echoes, state.run.length, go);
+  const charge = recharge(state.room, state.charge, [player, ...echoes.map((echo) => echo.pos)]);
+  return { ...state, player, echoes, charge, run: [...state.run, move] };
 }
 
 const replay = (room: Room, pastRuns: readonly (readonly Move[])[], run: readonly Move[]): State =>

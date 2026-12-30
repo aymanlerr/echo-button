@@ -9,6 +9,10 @@ const solutions: Record<string, string> = {
   'Two at once': 'LLU|LLD|RR.RRD',
   Relay: 'DD|DRRRRRRU|DRRRRRD.DD',
   'Full house': 'LLU|LLDD|D...RRRRRRUU|D...RRRDD...RRR',
+  'Let go': 'LLLLU|RRRRULLLLDDDD',
+  'Other hand': 'LLL|D..DD',
+  'Round and round': 'LRRL|DRRRRDDD',
+  'Same keys': 'LLLU|LLLU|D...DD',
 };
 
 for (const room of rooms) {

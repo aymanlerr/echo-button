@@ -1,7 +1,8 @@
 import { buttonOn, groupOn, type State } from './game.ts';
-import { key, type Pos } from './room.ts';
+import { key, type EchoKind, type Pos } from './room.ts';
 
 export const CELL = 64;
+const marks: Record<EchoKind, string> = { plain: '', loop: '↻', mirror: '⇄' };
 
 /** Every item differs by shape or text as well as colour. */
 export function draw(ctx: CanvasRenderingContext2D, state: State): void {
@@ -38,7 +39,9 @@ export function draw(ctx: CanvasRenderingContext2D, state: State): void {
     ctx.strokeStyle = '#7ee0a1';
     circle(button.pos, 25);
     ctx.stroke();
-    label(button.pos, button.group.toUpperCase(), '#7ee0a1');
+    const name = button.group.toUpperCase();
+    // A timer button shows its countdown, or its full length while it is off.
+    label(button.pos, button.linger ? `${name}:${buttonOn(state, i) ? state.charge[i]! - 1 : button.linger}` : name, '#7ee0a1');
   });
 
   for (const door of room.doors) {
@@ -65,7 +68,7 @@ export function draw(ctx: CanvasRenderingContext2D, state: State): void {
     ctx.stroke();
     ctx.setLineDash([]);
     const corner = [[-22, -20], [22, -20], [-22, 20]][i % 3]!;
-    label(echo.pos, `${i + 1}`, '#8ab4ff', corner[0], corner[1]);
+    label(echo.pos, `${i + 1}${marks[echo.kind]}`, '#8ab4ff', corner[0], corner[1]);
   });
 
   ctx.fillStyle = '#ffffff';

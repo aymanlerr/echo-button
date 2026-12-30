@@ -1,5 +1,5 @@
-import { start, step, walk, type Input, type Move, type State } from '../src/game.ts';
-import { key, same, type Room } from '../src/room.ts';
+import { groupOn, recharge, start, step, walk, type Input, type Move, type State } from '../src/game.ts';
+import { key, same, type Group, type Room } from '../src/room.ts';
 
 const moves: Move[] = ['up', 'down', 'left', 'right', 'wait'];
 const letters: Record<string, Input> = { U: 'up', D: 'down', L: 'left', R: 'right', '.': 'wait' };
@@ -18,7 +18,7 @@ export function reachable(room: Room, helpers: number): boolean {
   const helper = { kind: 'plain', moves: [], pos: room.start } as const;
   const first: State = { ...start(room), echoes: Array.from({ length: helpers }, () => helper) };
   // Helpers are interchangeable, so their order does not matter.
-  const id = (s: State) => `${key(s.player)}|${s.echoes.map((e) => key(e.pos)).sort().join(';')}`;
+  const id = (s: State) => `${key(s.player)}|${s.echoes.map((e) => key(e.pos)).sort().join(';')}|${s.charge.join()}`;
   const choices = Array.from({ length: helpers + 1 }).reduce<Move[][]>(
     (all) => all.flatMap((chosen) => moves.map((move) => [...chosen, move])),
     [[]],
@@ -28,16 +28,12 @@ export function reachable(room: Room, helpers: number): boolean {
   const queue = [first];
   for (const state of queue) {
     if (same(state.player, room.exit)) return true;
-    const open = (group: Parameters<Parameters<typeof walk>[1]>[0]) =>
-      room.buttons.every(
-        (b) => b.group !== group || same(state.player, b.pos) || state.echoes.some((e) => same(e.pos, b.pos)),
-      );
+    const open = (group: Group) => groupOn(state, group);
     for (const [mine, ...theirs] of choices) {
-      const next: State = {
-        ...state,
-        player: walk(room, open, state.player, mine!),
-        echoes: state.echoes.map((e, i) => ({ ...e, pos: walk(room, open, e.pos, theirs[i]!) })),
-      };
+      const player = walk(room, open, state.player, mine!);
+      const echoes = state.echoes.map((e, i) => ({ ...e, pos: walk(room, open, e.pos, theirs[i]!) }));
+      const charge = recharge(room, state.charge, [player, ...echoes.map((e) => e.pos)]);
+      const next: State = { ...state, player, echoes, charge };
       const found = id(next);
       if (!seen.has(found)) {
         seen.add(found);

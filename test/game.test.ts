@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { groupOn, start, step, won, type Input, type State } from '../src/game.ts';
-import { parseRoom, type Room } from '../src/room.ts';
+import { parseRoom, type EchoKind, type Room, type RoomSource } from '../src/room.ts';
 import { rooms } from '../src/rooms.ts';
 
 const first = rooms[0]!;
@@ -61,11 +61,36 @@ test('undo always matches never having made the last move, in every room', () =>
   }
 });
 
+const room = (rows: string[], extra: Partial<RoomSource> = {}) =>
+  parseRoom({ name: '', hint: '', rows, echoes: ['plain'], ...extra });
+
+test('a timer button holds its door for exactly its linger after being left', () => {
+  let state = start(room(['aP.AE'], { timers: { a: 2 } }));
+  state = step(step(state, 'left'), 'right');
+  const open = [1, 2, 3].map(() => {
+    const now = groupOn(state, 'a');
+    state = step(state, 'wait');
+    return now;
+  });
+  assert.deepEqual(open, [true, true, false]);
+});
+
+test('each kind of echo replays a run in its own way', () => {
+  const after = (kind: EchoKind) => {
+    const inputs: Input[] = ['right', 'restart', 'wait', 'wait', 'wait'];
+    return inputs.reduce(step, start(room(['..P..aAE'], { echoes: [kind] }))).echoes[0]!.pos.x;
+  };
+  assert.equal(after('plain'), 3);
+  assert.equal(after('mirror'), 1);
+  assert.equal(after('loop'), 5);
+});
+
 test('a broken room is rejected', () => {
-  const room = (rows: string[]) => () => parseRoom({ name: '', hint: '', rows, echoes: [] });
-  assert.throws(room(['PE', '.']), /same length/);
-  assert.throws(room(['P.']), /exactly one "E"/);
-  assert.throws(room(['PE?']), /Unknown/);
-  assert.throws(room(['PEA']), /has no button/);
-  assert.throws(room(['PEa']), /has no door/);
+  const broken = (rows: string[], extra?: Partial<RoomSource>) => () => room(rows, extra);
+  assert.throws(broken(['PE', '.']), /same length/);
+  assert.throws(broken(['P.']), /exactly one "E"/);
+  assert.throws(broken(['PE?']), /Unknown/);
+  assert.throws(broken(['PEA']), /has no button/);
+  assert.throws(broken(['PEa']), /has no door/);
+  assert.throws(broken(['PE'], { timers: { a: 1 } }), /has no button/);
 });

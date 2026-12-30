@@ -32,9 +32,10 @@ function show(): void {
   const doors = [...new Set(room.doors.map((door) => door.group))]
     .map((group) => `Door ${group.toUpperCase()} ${groupOn(state, group) ? 'open' : 'shut'}.`)
     .join(' ');
+  const next = room.echoes[state.echoes.length];
   $('#status').textContent = won(state)
     ? `You got out! ${index + 1 < rooms.length ? 'Press N for the next room.' : 'That was the last room.'}`
-    : `${doors} Moves: ${state.run.length}. Echoes: ${state.echoes.length} of ${room.echoes.length}.`;
+    : `${doors} Moves: ${state.run.length}. Echoes: ${state.echoes.length} of ${room.echoes.length}. ${next ? `Next rewind makes a ${next} echo.` : 'No echoes left.'}`;
   document.querySelectorAll('#rooms button').forEach((button, i) => {
     button.setAttribute('aria-current', String(i === index));
   });

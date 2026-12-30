@@ -40,8 +40,9 @@ export function draw(ctx: CanvasRenderingContext2D, state: State): void {
     circle(button.pos, 25);
     ctx.stroke();
     const name = button.group.toUpperCase();
-    // A timer button shows its countdown, or its full length while it is off.
-    label(button.pos, button.linger ? `${name}:${buttonOn(state, i) ? state.charge[i]! - 1 : button.linger}` : name, '#7ee0a1');
+    // A timer button shows ⏱ while off, and how many moves it has left while on.
+    const timer = buttonOn(state, i) ? `:${Math.min(state.charge[i]!, button.linger)}` : '⏱';
+    label(button.pos, button.linger ? name + timer : name, '#7ee0a1');
   });
 
   for (const door of room.doors) {

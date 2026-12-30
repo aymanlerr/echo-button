@@ -3,13 +3,23 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="A puzzle game where your past selves come back to help." />
     <title>Echo Button</title>
     <style>
-      body { margin: 0; padding: 24px 16px; background: #0b0d14; color: #e8e8f0; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+      body { margin: 0 auto; padding: 12px; max-width: 720px; background: #0b0d14; color: #e8e8f0; font: 16px/1.4 system-ui, sans-serif; text-align: center; }
+      h1 { font-size: 24px; margin: 0 0 4px; }
+      h2 { font-size: 18px; margin: 8px 0 0; }
+      p { margin: 6px 0; }
       canvas { max-width: 100%; height: auto; }
-      h2 { font-size: 18px; margin: 12px 0 0; }
-      button { font: inherit; min-width: 44px; min-height: 44px; margin: 3px; border: 2px solid #4a5068; border-radius: 8px; background: #151825; color: inherit; cursor: pointer; }
+      button { font: inherit; min-width: 44px; min-height: 44px; margin: 2px; padding: 0 10px; border: 2px solid #4a5068; border-radius: 8px; background: #151825; color: inherit; cursor: pointer; touch-action: manipulation; user-select: none; }
       button[aria-current='true'] { border-color: #f2c14e; font-weight: bold; text-decoration: underline; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      #rooms button { min-width: 38px; margin: 1px; padding: 0 4px; }
+      #pad { display: grid; grid-template-columns: repeat(3, 84px); justify-content: center; }
+      #pad button { font-size: 16px; }
+      #pad [aria-label] { font-size: 22px; }
+      [data-input='down'] { grid-column: 2; }
+      @media (pointer: coarse) { .keys { display: none; } }
     </style>
   </head>
   <body>
@@ -20,7 +30,22 @@
     <p id="hint"></p>
     <canvas role="img" aria-label="The room; its doors and echoes are described below"></canvas>
     <p id="status" role="status"></p>
-    <p>Arrows or WASD move · Space waits · Z undoes · R rewinds, keeping your run as an echo · X starts the room over · N next room</p>
+    <div id="pad">
+      <button data-input="undo">Undo</button>
+      <button data-input="up" aria-label="Up">↑</button>
+      <button data-input="restart">Rewind</button>
+      <button data-input="left" aria-label="Left">←</button>
+      <button data-input="wait">Wait</button>
+      <button data-input="right" aria-label="Right">→</button>
+      <button data-input="down" aria-label="Down">↓</button>
+    </div>
+    <div>
+      <button data-input="reset">Start over</button>
+      <button id="next">Next room</button>
+      <button id="share">Share result</button>
+    </div>
+    <p id="shared" role="status"></p>
+    <p class="keys">Arrows or WASD move · Space waits · Z undoes · R rewinds, keeping your run as an echo · X starts over · N next room</p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -7,14 +7,20 @@
     <style>
       body { margin: 0; padding: 24px 16px; background: #0b0d14; color: #e8e8f0; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
       canvas { max-width: 100%; height: auto; }
+      h2 { font-size: 18px; margin: 12px 0 0; }
+      button { font: inherit; min-width: 44px; min-height: 44px; margin: 3px; border: 2px solid #4a5068; border-radius: 8px; background: #151825; color: inherit; cursor: pointer; }
+      button[aria-current='true'] { border-color: #f2c14e; font-weight: bold; text-decoration: underline; }
     </style>
   </head>
   <body>
     <h1>Echo Button</h1>
-    <p>Hold the button and reach the exit. You will need your past self.</p>
-    <canvas role="img" aria-label="The room: a button, a door and an exit"></canvas>
+    <p>Reach the exit. You will need your past selves.</p>
+    <nav id="rooms" aria-label="Rooms"></nav>
+    <h2 id="name"></h2>
+    <p id="hint"></p>
+    <canvas role="img" aria-label="The room; its doors and echoes are described below"></canvas>
     <p id="status" role="status"></p>
-    <p>Arrows or WASD move · Space waits · Z undoes · R restarts, keeping echoes · X resets everything</p>
+    <p>Arrows or WASD move · Space waits · Z undoes · R rewinds, keeping your run as an echo · X starts the room over · N next room</p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

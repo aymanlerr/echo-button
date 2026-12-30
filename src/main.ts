@@ -1,6 +1,6 @@
 import { CELL, draw } from './draw.ts';
-import { doorOpen, start, step, won, type Input } from './game.ts';
-import { firstRoom } from './room.ts';
+import { groupOn, start, step, won, type Input, type State } from './game.ts';
+import { rooms } from './rooms.ts';
 
 const keys: Record<string, Input> = {
   arrowup: 'up', w: 'up',
@@ -13,29 +13,70 @@ const keys: Record<string, Input> = {
   x: 'reset',
 };
 
-const canvas = document.querySelector('canvas')!;
-const status = document.querySelector('#status')!;
+const $ = <T extends Element>(selector: string) => document.querySelector<T>(selector)!;
+const canvas = $<HTMLCanvasElement>('canvas');
 const ctx = canvas.getContext('2d')!;
-canvas.width = firstRoom.width * CELL;
-canvas.height = firstRoom.height * CELL;
 
-let state = start(firstRoom);
+let index = 0;
+let state: State = start(rooms[0]!);
+/** The state before the last rewind or reset, so that one undo can bring it back. */
+let rewound: State | null = null;
 
 function show(): void {
+  const { room } = state;
+  canvas.width = room.width * CELL;
+  canvas.height = room.height * CELL;
   draw(ctx, state);
-  status.textContent = won(state)
-    ? 'You got out! Press X to play again.'
-    : `Door ${doorOpen(state) ? 'open' : 'shut'}. Moves: ${state.run.length}. Echoes: ${state.echoes.length}.`;
+  $('#name').textContent = `Room ${index + 1} of ${rooms.length}: ${room.name}`;
+  $('#hint').textContent = room.hint;
+  const doors = [...new Set(room.doors.map((door) => door.group))]
+    .map((group) => `Door ${group.toUpperCase()} ${groupOn(state, group) ? 'open' : 'shut'}.`)
+    .join(' ');
+  $('#status').textContent = won(state)
+    ? `You got out! ${index + 1 < rooms.length ? 'Press N for the next room.' : 'That was the last room.'}`
+    : `${doors} Moves: ${state.run.length}. Echoes: ${state.echoes.length} of ${room.echoes.length}.`;
+  document.querySelectorAll('#rooms button').forEach((button, i) => {
+    button.setAttribute('aria-current', String(i === index));
+  });
 }
 
+function enter(next: number): void {
+  index = next;
+  state = start(rooms[index]!);
+  rewound = null;
+  show();
+}
+
+function act(input: Input): void {
+  if (input === 'undo' && rewound) {
+    state = rewound;
+    rewound = null;
+  } else {
+    const next = step(state, input);
+    rewound = input === 'restart' || input === 'reset' ? state : null;
+    state = next;
+  }
+  show();
+}
+
+rooms.forEach((_, i) => {
+  const button = document.createElement('button');
+  button.textContent = `${i + 1}`;
+  button.setAttribute('aria-label', `Room ${i + 1}`);
+  button.addEventListener('click', () => enter(i));
+  $('#rooms').append(button);
+});
+
 addEventListener('keydown', (event) => {
-  // Leave browser shortcuts such as Ctrl+R alone.
+  // Leave browser shortcuts such as Ctrl+R alone, and let Space press a focused button.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
-  const input = keys[event.key.toLowerCase()];
+  if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
+  const name = event.key.toLowerCase();
+  if (name === 'n' && won(state) && index + 1 < rooms.length) return enter(index + 1);
+  const input = keys[name];
   if (!input) return;
   event.preventDefault();
-  state = step(state, input);
-  show();
+  act(input);
 });
 
 show();

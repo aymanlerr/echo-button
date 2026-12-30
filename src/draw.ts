@@ -1,4 +1,4 @@
-import { doorOpen, type State } from './game.ts';
+import { buttonOn, groupOn, type State } from './game.ts';
 import { key, type Pos } from './room.ts';
 
 export const CELL = 64;
@@ -6,22 +6,21 @@ export const CELL = 64;
 /** Every item differs by shape or text as well as colour. */
 export function draw(ctx: CanvasRenderingContext2D, state: State): void {
   const { room } = state;
-  const open = doorOpen(state);
 
   const box = (p: Pos, fill: string, inset = 0) => {
     ctx.fillStyle = fill;
     ctx.fillRect(p.x * CELL + inset, p.y * CELL + inset, CELL - inset * 2, CELL - inset * 2);
   };
-  const label = (p: Pos, text: string, colour: string, dy = 0) => {
+  const label = (p: Pos, text: string, colour: string, dx = 0, dy = 0) => {
     ctx.fillStyle = colour;
-    ctx.fillText(text, (p.x + 0.5) * CELL, (p.y + 0.5) * CELL + dy);
+    ctx.fillText(text, (p.x + 0.5) * CELL + dx, (p.y + 0.5) * CELL + dy);
   };
   const circle = (p: Pos, radius: number) => {
     ctx.beginPath();
     ctx.arc((p.x + 0.5) * CELL, (p.y + 0.5) * CELL, radius, 0, Math.PI * 2);
   };
 
-  ctx.font = 'bold 14px system-ui, sans-serif';
+  ctx.font = 'bold 18px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
@@ -34,34 +33,44 @@ export function draw(ctx: CanvasRenderingContext2D, state: State): void {
   box(room.exit, '#f2c14e', 6);
   label(room.exit, 'EXIT', '#151825');
 
-  ctx.strokeStyle = '#7ee0a1';
-  ctx.lineWidth = 4;
-  circle(room.button, 24);
-  ctx.stroke();
-  label(room.button, 'BTN', '#7ee0a1');
+  room.buttons.forEach((button, i) => {
+    ctx.lineWidth = buttonOn(state, i) ? 8 : 3;
+    ctx.strokeStyle = '#7ee0a1';
+    circle(button.pos, 25);
+    ctx.stroke();
+    label(button.pos, button.group.toUpperCase(), '#7ee0a1');
+  });
 
-  if (open) {
-    ctx.strokeStyle = '#e8e8f0';
-    ctx.strokeRect(room.door.x * CELL + 4, room.door.y * CELL + 4, CELL - 8, CELL - 8);
-    label(room.door, 'OPEN', '#e8e8f0');
-  } else {
-    box(room.door, '#c8553d', 4);
-    label(room.door, 'SHUT', '#ffffff');
+  for (const door of room.doors) {
+    const name = door.group.toUpperCase();
+    if (groupOn(state, door.group)) {
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#e8e8f0';
+      ctx.strokeRect(door.pos.x * CELL + 4, door.pos.y * CELL + 4, CELL - 8, CELL - 8);
+      label(door.pos, name, '#e8e8f0', 0, -10);
+      label(door.pos, 'open', '#e8e8f0', 0, 12);
+    } else {
+      box(door.pos, '#c8553d', 4);
+      label(door.pos, name, '#ffffff', 0, -10);
+      label(door.pos, 'shut', '#ffffff', 0, 12);
+    }
   }
 
-  // Echoes are dashed outlines with a number; you are a solid disc.
+  // Echoes are dashed outlines, numbered in the corner; you are a solid disc.
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#8ab4ff';
-  ctx.setLineDash([6, 4]);
   state.echoes.forEach((echo, i) => {
-    circle(echo.pos, 20 - (i % 3) * 3);
+    ctx.strokeStyle = '#8ab4ff';
+    ctx.setLineDash([6, 4]);
+    circle(echo.pos, 20 - i * 3);
     ctx.stroke();
-    label(echo.pos, `${i + 1}`, '#8ab4ff', -10);
+    ctx.setLineDash([]);
+    const corner = [[-22, -20], [22, -20], [-22, 20]][i % 3]!;
+    label(echo.pos, `${i + 1}`, '#8ab4ff', corner[0], corner[1]);
   });
-  ctx.setLineDash([]);
 
   ctx.fillStyle = '#ffffff';
   circle(state.player, 14);
   ctx.fill();
+  ctx.font = 'bold 12px system-ui, sans-serif';
   label(state.player, 'YOU', '#151825');
 }

@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Echo Button</title>
+    <style>
+      body { margin: 0; padding: 24px 16px; background: #0b0d14; color: #e8e8f0; font: 16px/1.5 system-ui, sans-serif; text-align: center; }
+      canvas { max-width: 100%; height: auto; }
+    </style>
+  </head>
+  <body>
+    <h1>Echo Button</h1>
+    <p>Hold the button and reach the exit. You will need your past self.</p>
+    <canvas role="img" aria-label="The room: a button, a door and an exit"></canvas>
+    <p id="status" role="status"></p>
+    <p>Arrows or WASD move · Space waits · Z undoes · R restarts, keeping echoes · X resets everything</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

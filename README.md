@@ -31,4 +31,6 @@ Add it to `src/rooms.ts`, then add its solution to `test/rooms.test.ts`: `U D L 
 
 ## Publishing
 
-Not published yet. `dist/` is a plain static site, so any static host will do.
+Beta: https://aymanlerr.github.io/echo-button/
+
+Every push to `main` runs the tests, builds and publishes it (`.github/workflows/deploy.yml`).

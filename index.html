@@ -19,13 +19,17 @@
       #pad button { font-size: 16px; }
       #pad [aria-label] { font-size: 22px; }
       [data-input='down'] { grid-column: 2; }
+      select { font: inherit; min-height: 40px; margin: 4px; border: 2px solid #4a5068; border-radius: 8px; background: #151825; color: inherit; }
       @media (pointer: coarse) { .keys { display: none; } }
+      /* Short phone screens: keep the room and the arrows in view together. */
+      @media (max-width: 500px) and (max-height: 750px) { h1, #tagline { display: none; } canvas { max-height: 34vh; } }
     </style>
   </head>
   <body>
     <h1>Echo Button</h1>
-    <p>Reach the exit. You will need your past selves.</p>
+    <p id="tagline">Reach the exit. You will need your past selves.</p>
     <nav id="rooms" aria-label="Rooms"></nav>
+    <label>Random rooms <select id="random"></select></label>
     <h2 id="name"></h2>
     <p id="hint"></p>
     <canvas role="img" aria-label="The room; its doors and echoes are described below"></canvas>

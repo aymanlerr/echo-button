@@ -1,7 +1,9 @@
 import { CELL, draw } from './draw.ts';
+import { generate, GENERATED } from './generate.ts';
 import { groupOn, start, step, won, type Input, type State } from './game.ts';
 import { parseResults, record, result, shareText, type Results } from './results.ts';
 import { rooms } from './rooms.ts';
+import type { Room } from './room.ts';
 
 const keys: Record<string, Input> = {
   arrowup: 'up', w: 'up',
@@ -37,10 +39,20 @@ function save(): void {
   }
 }
 
+const total = rooms.length + GENERATED;
+// The hand-made rooms come first, then the generated ones, which are built when first opened.
+const built = new Map<number, Room>();
+const nameAt = (i: number) => rooms[i]?.name ?? `Random ${i - rooms.length + 1}`;
+function roomAt(i: number): Room {
+  const room = rooms[i] ?? built.get(i) ?? generate(i - rooms.length + 1).room;
+  built.set(i, room);
+  return room;
+}
+
 let results = load();
 // Open on the first room you have not solved.
-let index = Math.max(0, rooms.findIndex((room) => !results[room.name]));
-let state: State = start(rooms[index]!);
+let index = Math.max(0, Array.from({ length: total }, (_, i) => i).findIndex((i) => !results[nameAt(i)]));
+let state: State = start(roomAt(index));
 /** The state before the last rewind or reset, so that one undo can bring it back. */
 let rewound: State | null = null;
 
@@ -49,14 +61,14 @@ function show(): void {
   canvas.width = room.width * CELL;
   canvas.height = room.height * CELL;
   draw(ctx, state);
-  $('#name').textContent = `Room ${index + 1} of ${rooms.length}: ${room.name}`;
+  $('#name').textContent = `Room ${index + 1} of ${total}: ${room.name}`;
   $('#hint').textContent = room.hint;
   const doors = [...new Set(room.doors.map((door) => door.group))]
     .map((group) => `Door ${group.toUpperCase()} ${groupOn(state, group) ? 'open' : 'shut'}.`)
     .join(' ');
   const next = room.echoes[state.echoes.length];
   $('#status').textContent = won(state)
-    ? `You got out in ${result(state).moves} moves! ${index + 1 < rooms.length ? 'Go on to the next room.' : 'That was the last room.'}`
+    ? `You got out in ${result(state).moves} moves! ${index + 1 < total ? 'Go on to the next room.' : 'That was the last room.'}`
     : `${doors} Moves: ${state.run.length}. Echoes: ${state.echoes.length} of ${room.echoes.length}. ${next ? `Next rewind makes a ${next} echo.` : 'No echoes left.'}`;
   document.querySelectorAll('#rooms button').forEach((button, i) => {
     const best = results[rooms[i]!.name];
@@ -64,13 +76,18 @@ function show(): void {
     button.setAttribute('aria-label', `Room ${i + 1}${best ? `, solved in ${best.moves} moves` : ''}`);
     button.setAttribute('aria-current', String(i === index));
   });
-  $<HTMLButtonElement>('#next').disabled = !won(state) || index + 1 >= rooms.length;
+  const random = $<HTMLSelectElement>('#random');
+  for (const option of random.options) {
+    if (option.value) option.text = `${nameAt(Number(option.value))}${results[nameAt(Number(option.value))] ? ' ✓' : ''}`;
+  }
+  random.value = index >= rooms.length ? String(index) : '';
+  $<HTMLButtonElement>('#next').disabled = !won(state) || index + 1 >= total;
   $<HTMLButtonElement>('#share').disabled = !won(state);
 }
 
 function enter(next: number): void {
   index = next;
-  state = start(rooms[index]!);
+  state = start(roomAt(index));
   rewound = null;
   $('#shared').textContent = '';
   show();
@@ -124,14 +141,23 @@ rooms.forEach((_, i) => {
 
 addEventListener('keydown', (event) => {
   // Leave browser shortcuts such as Ctrl+R alone, and let Space press a focused button.
+  if (event.target instanceof HTMLSelectElement) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
   const name = event.key.toLowerCase();
-  if (name === 'n' && won(state) && index + 1 < rooms.length) return enter(index + 1);
+  if (name === 'n' && won(state) && index + 1 < total) return enter(index + 1);
   const input = keys[name];
   if (!input) return;
   event.preventDefault();
   act(input);
+});
+
+const random = $<HTMLSelectElement>('#random');
+random.add(new Option('Choose…', ''));
+for (let i = rooms.length; i < total; i++) random.add(new Option(nameAt(i), String(i)));
+random.addEventListener('change', () => {
+  if (random.value) enter(Number(random.value));
+  random.blur(); // So the arrow keys go back to moving you.
 });
 
 show();

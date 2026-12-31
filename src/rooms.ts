@@ -3,7 +3,7 @@ import { parseRoom, type Room, type RoomSource } from './room.ts';
 const sources: readonly RoomSource[] = [
   {
     name: 'Hello, me',
-    hint: 'Stand on the button, then rewind. Your echo will do it again.',
+    hint: 'Button A holds door A open while something stands on it. Rewind turns the run you just walked into an echo that repeats it.',
     echoes: ['plain'],
     rows: [
       '#########',
@@ -15,7 +15,7 @@ const sources: readonly RoomSource[] = [
   },
   {
     name: 'Two at once',
-    hint: 'This door wants both of its buttons held.',
+    hint: 'Door A needs every A button held at the same time. Each echo can hold one.',
     echoes: ['plain', 'plain'],
     rows: [
       '#########',
@@ -27,7 +27,7 @@ const sources: readonly RoomSource[] = [
   },
   {
     name: 'Relay',
-    hint: 'One button is behind a door. Send an echo through.',
+    hint: 'Echoes can walk through open doors too. Think about who has to be where first.',
     echoes: ['plain', 'plain'],
     rows: [
       '#########',
@@ -41,7 +41,7 @@ const sources: readonly RoomSource[] = [
   },
   {
     name: 'Full house',
-    hint: 'Three echoes. Each one has to wait for the others.',
+    hint: 'Echoes replay step for step, so one that depends on another may need to wait before moving.',
     echoes: ['plain', 'plain', 'plain'],
     rows: [
       '###########',
@@ -55,7 +55,7 @@ const sources: readonly RoomSource[] = [
   },
   {
     name: 'Let go',
-    hint: 'Timer buttons stay on for a few moves after you step off. Count them.',
+    hint: 'A timer button stays on for a few moves after it is left, and shows how many remain.',
     echoes: ['plain'],
     timers: { a: 6 },
     rows: [
@@ -70,7 +70,7 @@ const sources: readonly RoomSource[] = [
   },
   {
     name: 'Other hand',
-    hint: 'A mirror echo swaps your left and right. Walking into a wall still counts.',
+    hint: 'A mirror echo does your moves with left and right swapped. Every press is recorded, even one that bumps a wall.',
     echoes: ['mirror'],
     rows: [
       '#########',
@@ -84,7 +84,7 @@ const sources: readonly RoomSource[] = [
   },
   {
     name: 'Round and round',
-    hint: 'A loop echo repeats your run forever. Keep both timers alive.',
+    hint: 'A loop echo repeats your run again and again, from wherever it has got to. Door A needs both timers on together.',
     echoes: ['loop'],
     timers: { a: 3 },
     rows: [
@@ -99,7 +99,7 @@ const sources: readonly RoomSource[] = [
   },
   {
     name: 'Same keys',
-    hint: 'One plain echo, one mirror echo. What could you record twice?',
+    hint: 'Your first run becomes a plain echo and your second a mirror echo, which swaps left and right.',
     echoes: ['plain', 'mirror'],
     rows: [
       '#########',

@@ -60,6 +60,37 @@
         #hint { font-size: 12px; }
         .controls { width: 300px; padding: 8px; }
       }
+
+      /* Upright phones: the game becomes our own pocket console. Same buttons, rearranged. */
+      @media (max-width: 600px) and (orientation: portrait) {
+        body { gap: 6px; padding: 8px 10px 10px; background: linear-gradient(160deg, #ded4bf, #b9ad95); }
+        h1, #tagline, .keys { display: none; }
+        #skip { min-height: 26px; font-size: 11px; }
+        main { gap: 8px; }
+        /* The screen and its bezel. */
+        .board { gap: 4px; padding: 6px 8px 8px; border-radius: 12px 12px 34px 12px; background: #3b3a42; box-shadow: inset 0 0 0 2px #24232a, 0 3px 0 #8d826d; }
+        .board::before { content: '● POWER        ECHO BUTTON · POCKET'; white-space: pre; font: bold 9px var(--mono); letter-spacing: 0.12em; color: #ff7a59; }
+        h2 { font-size: 11px; }
+        #hint { font-size: 12px; padding: 3px 8px; line-height: 1.25; }
+        .stage { border: 3px solid #17161b; border-radius: 4px; background: var(--dark); }
+        /* A cross on the left, two round buttons on the right, pills underneath. */
+        .controls { display: grid; grid-template-columns: repeat(3, 46px) 1fr repeat(2, 62px); grid-template-rows: repeat(3, 44px) auto; padding: 0 2px; }
+        #pad, .actions { display: contents; }
+        #pad button, #pad [aria-label] { min-width: 0; min-height: 0; padding: 0; border-radius: 0; color: #f3e6cc; background: #2a2930; box-shadow: 0 3px 0 #15141a; }
+        [data-input='up'] { grid-area: 1 / 2; border-radius: 8px 8px 0 0 !important; }
+        [data-input='left'] { grid-area: 2 / 1; border-radius: 8px 0 0 8px !important; }
+        #pad [data-input='wait'] { grid-area: 2 / 2; box-shadow: none; font-size: 10px; }
+        [data-input='right'] { grid-area: 2 / 3; border-radius: 0 8px 8px 0 !important; }
+        #pad [data-input='down'] { grid-area: 3 / 2; border-radius: 0 0 8px 8px !important; }
+        #pad [data-input='restart'], #pad [data-input='undo'] { width: 62px; height: 62px; border-radius: 50%; white-space: normal; font-size: 11px; line-height: 1.2; color: #fff; background: radial-gradient(circle at 35% 30%, #c2456b, #8c1f47); box-shadow: 0 4px 0 #571029; }
+        #pad [data-input='restart'] { grid-area: 1 / 6 / span 2; align-self: center; }
+        #pad [data-input='undo'] { grid-area: 2 / 5 / span 2; align-self: center; }
+        .actions button { grid-row: 4; justify-self: center; min-height: 26px; margin-top: 8px; padding: 0 12px; border-radius: 999px; font-size: 11px; background: #6c6778; box-shadow: 0 3px 0 #474350; }
+        [data-input='reset'] { grid-column: 1 / 4; }
+        #next { grid-column: 4 / 6; }
+        #share { grid-column: 6; }
+        #shared { grid-column: 1 / -1; color: #24232a; }
+      }
     </style>
   </head>
   <body>

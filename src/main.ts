@@ -1,4 +1,6 @@
+import { animator, type Motion } from './animate.ts';
 import { CELL, draw } from './draw.ts';
+import { pixelTitle } from './title.ts';
 import { groupOn, start, step, won, type Input, type State } from './game.ts';
 import { parseResults, record, result, shareText, type Results } from './results.ts';
 import { randomRooms, rooms } from './rooms.ts';
@@ -45,36 +47,61 @@ const nameAt = (i: number) => all[i]!.name;
 const roomAt = (i: number): Room => all[i]!;
 
 let results = load();
-// Open on the first room you have not solved.
-let index = Math.max(0, Array.from({ length: total }, (_, i) => i).findIndex((i) => !results[nameAt(i)]));
+
+/** The first room from `from` onwards that is not solved, or `from` if they all are. */
+function unsolved(from: number): number {
+  const found = all.findIndex((room, i) => i >= from && !results[room.name]);
+  return found < 0 ? from : found;
+}
+
+const PLACE_KEY = 'echo-button/room';
+
+// Carry on where you left off, so that skipping ahead is remembered.
+function place(): number {
+  try {
+    const saved = all.findIndex((room) => room.name === localStorage.getItem(PLACE_KEY));
+    return unsolved(Math.max(0, saved));
+  } catch {
+    return unsolved(0);
+  }
+}
+
+let index = place();
 let state: State = start(roomAt(index));
 /** The state before the last rewind or reset, so that one undo can bring it back. */
 let rewound: State | null = null;
 
-function show(): void {
+const screen = animator((frame) => draw(ctx, state, frame));
+const directions: Partial<Record<Input, { x: number; y: number }>> = {
+  up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 },
+};
+
+function show(motion: Motion = 'none', input?: Input): void {
   const { room } = state;
   // Drawn at twice the size, so a board scaled up to fill a large window stays sharp.
-  canvas.width = room.width * CELL * 2;
-  canvas.height = room.height * CELL * 2;
-  ctx.scale(2, 2);
-  draw(ctx, state);
+  if (!screen.shown) {
+    canvas.width = room.width * CELL * 2;
+    canvas.height = room.height * CELL * 2;
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+  }
+  const facing = (input && directions[input]) ?? screen.shown?.facing ?? { x: 0, y: 1 };
+  screen.to({ player: state.player, echoes: state.echoes.map((echo) => echo.pos), facing }, motion, motion === 'step' && won(state));
   const randomised = index >= rooms.length;
   $('#name').textContent = `Room ${index + 1} of ${total}: ${randomised ? 'randomised' : room.name}`;
   $('#hint').textContent = room.hint;
-  const doors = [...new Set(room.doors.map((door) => door.group))]
-    .map((group) => `Door ${group.toUpperCase()} ${groupOn(state, group) ? 'open' : 'shut'}.`)
-    .join(' ');
   const next = room.echoes[state.echoes.length];
-  $('#status').textContent = won(state)
-    ? `You got out in ${result(state).moves} moves! ${index + 1 < total ? 'Go on to the next room.' : 'That was the last room.'}`
-    : `${doors} Moves: ${state.run.length}. Echoes: ${state.echoes.length} of ${room.echoes.length}. ${next ? `Next rewind makes a ${next} echo.` : 'No echoes left.'}`;
-  document.querySelectorAll('#rooms button').forEach((button, i) => {
-    const best = results[nameAt(i)];
-    const kind = i < rooms.length ? '' : ', randomised';
-    button.textContent = `${i + 1}${best ? ' ✓' : ''}`;
-    button.setAttribute('aria-label', `Room ${i + 1}${kind}${best ? `, solved in ${best.moves} moves` : ''}`);
-    button.setAttribute('aria-current', String(i === index));
-  });
+  const chip = (label: string, value: string) => `<span class="chip">${label} <b>${value}</b></span>`;
+  $('#status').innerHTML = won(state)
+    ? `<span class="win">You got out in ${result(state).moves} moves! ${index + 1 < total ? 'On to the next room.' : 'That was the last room.'}</span>`
+    : [
+        ...[...new Set(room.doors.map((door) => door.group))].map((group) =>
+          chip(`Door ${group.toUpperCase()}`, groupOn(state, group) ? 'open' : 'shut'),
+        ),
+        chip('Moves', String(state.run.length).padStart(3, '0')),
+        chip('Echoes', `${state.echoes.length}/${room.echoes.length}`),
+        chip('Next', next ?? 'none left'),
+      ].join(' ');
+  $('#skip').textContent = randomised ? `◀ Back to the first ${rooms.length} rooms` : `Skip the first ${rooms.length} rooms ▶▶`;
   $<HTMLButtonElement>('#next').disabled = !won(state) || index + 1 >= total;
   $<HTMLButtonElement>('#share').disabled = !won(state);
 }
@@ -84,17 +111,17 @@ function enter(next: number): void {
   state = start(roomAt(index));
   rewound = null;
   $('#shared').textContent = '';
+  screen.clear();
+  try {
+    localStorage.setItem(PLACE_KEY, nameAt(index));
+  } catch {
+    // Without storage the game still plays; it just opens at the start next time.
+  }
   show();
-  reveal();
-}
-
-function reveal(): void {
-  const strip = $<HTMLElement>('#rooms');
-  const button = strip.querySelector<HTMLElement>('[aria-current="true"]')!;
-  strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
 }
 
 function act(input: Input): void {
+  const before = state;
   if (input === 'undo' && rewound) {
     state = rewound;
     rewound = null;
@@ -108,7 +135,12 @@ function act(input: Input): void {
     results = record(results, state.room.name, result(state));
     save();
   }
-  show();
+  const moved = state.player.x !== before.player.x || state.player.y !== before.player.y;
+  const motion: Motion =
+    input === 'restart' || input === 'reset' ? 'rewind'
+    : directions[input] && !moved && !won(before) ? 'bump'
+    : 'step';
+  show(motion, input);
 }
 
 async function share(): Promise<void> {
@@ -134,21 +166,11 @@ document.querySelectorAll<HTMLButtonElement>('[data-input]').forEach((button) =>
 $('#next').addEventListener('click', () => enter(index + 1));
 $('#share').addEventListener('click', () => void share());
 
-const strip = $<HTMLElement>('#rooms');
-for (let i = 0; i < total; i++) {
-  if (i === rooms.length) {
-    const marker = document.createElement('span');
-    marker.textContent = 'Random ▸';
-    strip.append(marker);
-  }
-  const button = document.createElement('button');
-  button.addEventListener('click', () => enter(i));
-  strip.append(button);
-}
-// A mouse wheel scrolls the strip sideways.
-strip.addEventListener('wheel', (event) => {
-  strip.scrollLeft += event.deltaY;
-}, { passive: true });
+$('#skip').addEventListener('click', () => {
+  if (index < rooms.length) return enter(unsolved(rooms.length));
+  const first = unsolved(0);
+  enter(first < rooms.length ? first : 0);
+});
 
 addEventListener('keydown', (event) => {
   // Leave browser shortcuts such as Ctrl+R alone, and let Space press a focused button.
@@ -162,5 +184,5 @@ addEventListener('keydown', (event) => {
   act(input);
 });
 
+$('h1').innerHTML = pixelTitle('ECHO BUTTON');
 show();
-reveal();

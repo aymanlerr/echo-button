@@ -6,51 +6,67 @@
     <meta name="description" content="A puzzle game where your past selves come back to help." />
     <title>Echo Button</title>
     <style>
+      /* "Tape room": every echo is a recording. The colours match src/draw.ts. */
+      :root { --dark: #17110d; --panel: #261c15; --line: #4d3b2c; --cream: #f3e6cc; --amber: #ffb347; --teal: #6fe0d0;
+        --mono: ui-monospace, 'Cascadia Mono', Consolas, monospace; }
       * { box-sizing: border-box; }
       /* The page is exactly one window tall. The board takes whatever the text and buttons leave. */
-      body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 4px; padding: 8px; background: #0b0d14; color: #e8e8f0; font: 15px/1.3 system-ui, sans-serif; text-align: center; }
-      h1 { font-size: 22px; margin: 0; }
-      h2 { font-size: 16px; margin: 0; }
+      body { margin: 0; height: 100vh; height: 100dvh; display: flex; flex-direction: column; gap: 6px; padding: 8px; background: radial-gradient(120% 90% at 50% 0%, #2d2017, var(--dark) 70%); color: var(--cream); font: 15px/1.3 system-ui, sans-serif; text-align: center; }
+      h1 { margin: 0; height: 30px; }
+      h1 svg { height: 100%; max-width: 100%; }
+      h2 { font: bold 13px/1.2 var(--mono); text-transform: uppercase; letter-spacing: 0.12em; color: var(--amber); margin: 0; }
       p { margin: 0; }
-      button { font: inherit; border: 2px solid #4a5068; border-radius: 8px; background: #151825; color: inherit; cursor: pointer; }
-      button { min-width: 44px; min-height: 40px; padding: 0 10px; touch-action: manipulation; user-select: none; }
-      button[aria-current='true'] { border-color: #f2c14e; font-weight: bold; text-decoration: underline; }
-      button:disabled { opacity: 0.4; cursor: default; }
-      /* One strip of room numbers. It scrolls sideways; "safe" centring keeps the start reachable. */
-      #rooms { position: relative; display: flex; align-items: center; justify-content: safe center; gap: 3px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
-      #rooms button { flex: none; min-width: 38px; padding: 0 6px; }
-      #rooms span { flex: none; padding: 0 6px; border-left: 2px dashed #f2c14e; color: #f2c14e; }
-      header { min-width: 0; }
-      main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
-      .board, .controls { display: flex; flex-direction: column; gap: 4px; }
+      button { font: 600 14px/1 var(--mono); color: var(--cream); min-width: 44px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 6px; background: linear-gradient(#4a382a, #35271d); box-shadow: 0 3px 0 #0b0806, inset 0 1px 0 #7a604a; cursor: pointer; touch-action: manipulation; user-select: none; }
+      button:hover:not(:disabled) { filter: brightness(1.15); }
+      button:active:not(:disabled) { transform: translateY(3px); box-shadow: inset 0 2px 4px #0b0806; }
+      button:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+      button:disabled { opacity: 0.35; cursor: default; }
+      header { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+      header { align-items: center; }
+      #skip { min-height: 30px; font-size: 12px; }
+      main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
+      .board, .controls { display: flex; flex-direction: column; gap: 6px; }
       .board { flex: 1; min-height: 0; }
+      /* The hint is written on the tape's label. */
+      #hint { align-self: center; max-width: 620px; padding: 4px 12px; border-radius: 4px; background: var(--cream); color: var(--dark); border-left: 8px solid var(--amber); border-right: 8px solid var(--teal); font-size: 14px; }
       .stage { flex: 1; min-height: 120px; position: relative; }
-      canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
-      #pad { display: grid; grid-template-columns: repeat(3, 84px); gap: 4px; justify-content: center; }
-      #pad [aria-label] { font-size: 22px; }
+      canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 6px 14px #000a); }
+      #status { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+      .chip { padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: #0d0a08; font: 12px var(--mono); text-transform: uppercase; }
+      .chip b { color: var(--amber); }
+      .win { padding: 4px 12px; border-radius: 4px; background: var(--amber); color: var(--dark); font-weight: bold; }
+      .controls { padding: 4px 0; }
+      #pad { display: grid; grid-template-columns: repeat(3, 88px); gap: 6px; justify-content: center; }
+      #pad button { padding: 0 4px; white-space: nowrap; font-size: 13px; }
+      #pad [aria-label] { font-size: 20px; }
+      [data-input='restart'] { color: var(--dark); background: linear-gradient(#ffc36b, #e8962a); }
       [data-input='down'] { grid-column: 2; }
-      .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+      .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
       #shared:empty { display: none; }
-      .keys { font-size: 13px; opacity: 0.8; }
+      .keys { font-size: 12px; opacity: 0.7; }
       @media (pointer: coarse) { .keys { display: none; } }
-      @media (max-height: 750px) { h1, #tagline, .keys { display: none; } }
+      @media (max-height: 750px) { #tagline, .keys { display: none; } body { gap: 4px; } }
+      @media (max-height: 600px) { h1 { display: none; } }
+      /* The smallest phones: trim the text so the room stays readable. */
+      @media (max-width: 359px) { #hint { font-size: 12px; } .chip { font-size: 10px; padding: 1px 5px; } #pad button { min-height: 36px; } .actions button { font-size: 12px; min-height: 34px; } }
       /* Wide windows, including a phone held sideways: controls move beside the board. */
       @media (min-aspect-ratio: 1/1) {
         main { flex-direction: row; }
-        .controls { justify-content: center; width: 300px; }
+        .controls { justify-content: center; width: 320px; padding: 14px; align-self: center; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
       }
       @media (min-aspect-ratio: 1/1) and (max-height: 500px) {
         body { font-size: 13px; }
-        button { min-height: 36px; }
+        button { min-height: 34px; }
         #hint { font-size: 12px; }
+        .controls { width: 300px; padding: 8px; }
       }
     </style>
   </head>
   <body>
     <header>
-      <h1>Echo Button</h1>
+      <h1 aria-label="Echo Button">Echo Button</h1>
       <p id="tagline">Reach the exit. You will need your past selves.</p>
-      <nav id="rooms" aria-label="Rooms"></nav>
+      <button id="skip"></button>
     </header>
     <main>
       <div class="board">
@@ -63,9 +79,9 @@
       </div>
       <div class="controls">
         <div id="pad">
-          <button data-input="undo">Undo</button>
+          <button data-input="undo">↶ Undo</button>
           <button data-input="up" aria-label="Up">↑</button>
-          <button data-input="restart">Rewind</button>
+          <button data-input="restart">◀◀ Rewind</button>
           <button data-input="left" aria-label="Left">←</button>
           <button data-input="wait">Wait</button>
           <button data-input="right" aria-label="Right">→</button>

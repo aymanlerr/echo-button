@@ -19,7 +19,7 @@ Needs Node 22.18 or newer.
 | `src/game.ts` | The rules: state plus input gives the next state |
 | `src/echo.ts` | How echoes replay your runs |
 | `src/room.ts`, `src/rooms.ts` | The room format and the eight rooms |
-| `src/generate.ts`, `src/solve.ts` | The 100 random rooms and the solver that checks them |
+| `scripts/make-rooms.ts`, `scripts/solve.ts` | Builds the 100 randomised rooms (`npm run rooms`, takes a few minutes) |
 | `src/draw.ts`, `src/main.ts` | Drawing and input |
 | `src/results.ts` | Best results, saved in the browser |
 | `test/solve.ts` | Checks no room can be done with fewer echoes than it gives |

@@ -1,3 +1,4 @@
+import { randomSources } from './random-rooms.ts';
 import { parseRoom, type Room, type RoomSource } from './room.ts';
 
 const sources: readonly RoomSource[] = [
@@ -114,3 +115,19 @@ const sources: readonly RoomSource[] = [
 ];
 
 export const rooms: readonly Room[] = sources.map(parseRoom);
+
+/** Says how the things in a room work, and nothing about how to beat it. */
+function hintFor({ echoes, rows, timers }: Omit<RoomSource, 'name' | 'hint'>): string {
+  const count = ['One echo.', 'Two echoes.', 'Three echoes.'][echoes.length - 1];
+  return [
+    count,
+    rows.join('').split('a').length > 2 ? 'A door needs every button with its letter on at once.' : '',
+    timers?.a ? 'A timer button stays on for a few moves after it is left.' : '',
+    echoes.includes('loop') ? 'A loop echo repeats your run again and again.' : '',
+    echoes.includes('mirror') ? 'A mirror echo swaps your left and right.' : '',
+  ].filter(Boolean).join(' ');
+}
+
+export const randomRooms: readonly Room[] = randomSources.map((source, i) =>
+  parseRoom({ ...source, name: `Randomised ${i + 1}`, hint: hintFor(source) }),
+);

@@ -1,8 +1,7 @@
 import { CELL, draw } from './draw.ts';
-import { generate, GENERATED } from './generate.ts';
 import { groupOn, start, step, won, type Input, type State } from './game.ts';
 import { parseResults, record, result, shareText, type Results } from './results.ts';
-import { rooms } from './rooms.ts';
+import { randomRooms, rooms } from './rooms.ts';
 import type { Room } from './room.ts';
 
 const keys: Record<string, Input> = {
@@ -39,15 +38,11 @@ function save(): void {
   }
 }
 
-const total = rooms.length + GENERATED;
-// The hand-made rooms come first, then the generated ones, which are built when first opened.
-const built = new Map<number, Room>();
-const nameAt = (i: number) => rooms[i]?.name ?? `Random ${i - rooms.length + 1}`;
-function roomAt(i: number): Room {
-  const room = rooms[i] ?? built.get(i) ?? generate(i - rooms.length + 1).room;
-  built.set(i, room);
-  return room;
-}
+// The hand-made rooms come first, then the randomised ones.
+const all = [...rooms, ...randomRooms];
+const total = all.length;
+const nameAt = (i: number) => all[i]!.name;
+const roomAt = (i: number): Room => all[i]!;
 
 let results = load();
 // Open on the first room you have not solved.

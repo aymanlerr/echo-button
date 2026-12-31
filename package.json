@@ -9,7 +9,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "typecheck": "tsc",
-    "test": "node --test \"test/*.test.ts\""
+    "test": "node --test \"test/*.test.ts\"",
+    "rooms": "node scripts/make-rooms.ts"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

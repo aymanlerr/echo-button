@@ -5,6 +5,8 @@
 const MUTE_KEY = 'echo-button/music-off';
 const BEAT = 60 / 70;
 const BAR = BEAT * 4;
+/** Well under the effects in src/sound.ts, which must stay easy to hear over it. */
+export const VOLUME = 0.35;
 
 /** Bass note for each bar, as MIDI numbers: A minor, F, C, G, with a turn at the end. */
 const bass = [45, 41, 48, 43, 45, 41, 48, 43, 38, 45, 41, 43, 45, 41, 43, 45];
@@ -90,6 +92,7 @@ export function startMusic(): void {
     if (audio.state === 'suspended') void audio.resume();
     if (playing) return;
     const out = audio.createGain();
+    out.gain.value = VOLUME;
     out.connect(audio.destination);
     let bar = 0;
     let at = audio.currentTime + 0.1;

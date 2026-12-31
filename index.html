@@ -12,14 +12,15 @@
       h1 { font-size: 22px; margin: 0; }
       h2 { font-size: 16px; margin: 0; }
       p { margin: 0; }
-      button, select { font: inherit; border: 2px solid #4a5068; border-radius: 8px; background: #151825; color: inherit; cursor: pointer; }
+      button { font: inherit; border: 2px solid #4a5068; border-radius: 8px; background: #151825; color: inherit; cursor: pointer; }
       button { min-width: 44px; min-height: 40px; padding: 0 10px; touch-action: manipulation; user-select: none; }
-      select { min-height: 36px; }
       button[aria-current='true'] { border-color: #f2c14e; font-weight: bold; text-decoration: underline; }
       button:disabled { opacity: 0.4; cursor: default; }
-      .picker { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; }
-      #rooms { display: flex; gap: 2px; }
-      #rooms button { min-width: 38px; padding: 0 4px; }
+      /* One strip of room numbers. It scrolls sideways; "safe" centring keeps the start reachable. */
+      #rooms { position: relative; display: flex; align-items: center; justify-content: safe center; gap: 3px; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+      #rooms button { flex: none; min-width: 38px; padding: 0 6px; }
+      #rooms span { flex: none; padding: 0 6px; border-left: 2px dashed #f2c14e; color: #f2c14e; }
+      header { min-width: 0; }
       main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
       .board, .controls { display: flex; flex-direction: column; gap: 4px; }
       .board { flex: 1; min-height: 0; }
@@ -41,7 +42,6 @@
       @media (min-aspect-ratio: 1/1) and (max-height: 500px) {
         body { font-size: 13px; }
         button { min-height: 36px; }
-        select { min-height: 32px; }
         #hint { font-size: 12px; }
       }
     </style>
@@ -50,10 +50,7 @@
     <header>
       <h1>Echo Button</h1>
       <p id="tagline">Reach the exit. You will need your past selves.</p>
-      <div class="picker">
-        <nav id="rooms" aria-label="Rooms"></nav>
-        <label>Random rooms <select id="random"></select></label>
-      </div>
+      <nav id="rooms" aria-label="Rooms"></nav>
     </header>
     <main>
       <div class="board">

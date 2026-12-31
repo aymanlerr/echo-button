@@ -63,7 +63,8 @@ function show(): void {
   canvas.height = room.height * CELL * 2;
   ctx.scale(2, 2);
   draw(ctx, state);
-  $('#name').textContent = `Room ${index + 1} of ${total}: ${room.name}`;
+  const randomised = index >= rooms.length;
+  $('#name').textContent = `Room ${index + 1} of ${total}: ${randomised ? 'randomised' : room.name}`;
   $('#hint').textContent = room.hint;
   const doors = [...new Set(room.doors.map((door) => door.group))]
     .map((group) => `Door ${group.toUpperCase()} ${groupOn(state, group) ? 'open' : 'shut'}.`)
@@ -73,16 +74,12 @@ function show(): void {
     ? `You got out in ${result(state).moves} moves! ${index + 1 < total ? 'Go on to the next room.' : 'That was the last room.'}`
     : `${doors} Moves: ${state.run.length}. Echoes: ${state.echoes.length} of ${room.echoes.length}. ${next ? `Next rewind makes a ${next} echo.` : 'No echoes left.'}`;
   document.querySelectorAll('#rooms button').forEach((button, i) => {
-    const best = results[rooms[i]!.name];
+    const best = results[nameAt(i)];
+    const kind = i < rooms.length ? '' : ', randomised';
     button.textContent = `${i + 1}${best ? ' ✓' : ''}`;
-    button.setAttribute('aria-label', `Room ${i + 1}${best ? `, solved in ${best.moves} moves` : ''}`);
+    button.setAttribute('aria-label', `Room ${i + 1}${kind}${best ? `, solved in ${best.moves} moves` : ''}`);
     button.setAttribute('aria-current', String(i === index));
   });
-  const random = $<HTMLSelectElement>('#random');
-  for (const option of random.options) {
-    if (option.value) option.text = `${nameAt(Number(option.value))}${results[nameAt(Number(option.value))] ? ' ✓' : ''}`;
-  }
-  random.value = index >= rooms.length ? String(index) : '';
   $<HTMLButtonElement>('#next').disabled = !won(state) || index + 1 >= total;
   $<HTMLButtonElement>('#share').disabled = !won(state);
 }
@@ -93,6 +90,13 @@ function enter(next: number): void {
   rewound = null;
   $('#shared').textContent = '';
   show();
+  reveal();
+}
+
+function reveal(): void {
+  const strip = $<HTMLElement>('#rooms');
+  const button = strip.querySelector<HTMLElement>('[aria-current="true"]')!;
+  strip.scrollLeft = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
 }
 
 function act(input: Input): void {
@@ -135,15 +139,24 @@ document.querySelectorAll<HTMLButtonElement>('[data-input]').forEach((button) =>
 $('#next').addEventListener('click', () => enter(index + 1));
 $('#share').addEventListener('click', () => void share());
 
-rooms.forEach((_, i) => {
+const strip = $<HTMLElement>('#rooms');
+for (let i = 0; i < total; i++) {
+  if (i === rooms.length) {
+    const marker = document.createElement('span');
+    marker.textContent = 'Random ▸';
+    strip.append(marker);
+  }
   const button = document.createElement('button');
   button.addEventListener('click', () => enter(i));
-  $('#rooms').append(button);
-});
+  strip.append(button);
+}
+// A mouse wheel scrolls the strip sideways.
+strip.addEventListener('wheel', (event) => {
+  strip.scrollLeft += event.deltaY;
+}, { passive: true });
 
 addEventListener('keydown', (event) => {
   // Leave browser shortcuts such as Ctrl+R alone, and let Space press a focused button.
-  if (event.target instanceof HTMLSelectElement) return;
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
   const name = event.key.toLowerCase();
@@ -154,12 +167,5 @@ addEventListener('keydown', (event) => {
   act(input);
 });
 
-const random = $<HTMLSelectElement>('#random');
-random.add(new Option('Choose…', ''));
-for (let i = rooms.length; i < total; i++) random.add(new Option(nameAt(i), String(i)));
-random.addEventListener('change', () => {
-  if (random.value) enter(Number(random.value));
-  random.blur(); // So the arrow keys go back to moving you.
-});
-
 show();
+reveal();

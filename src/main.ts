@@ -58,8 +58,10 @@ let rewound: State | null = null;
 
 function show(): void {
   const { room } = state;
-  canvas.width = room.width * CELL;
-  canvas.height = room.height * CELL;
+  // Drawn at twice the size, so a board scaled up to fill a large window stays sharp.
+  canvas.width = room.width * CELL * 2;
+  canvas.height = room.height * CELL * 2;
+  ctx.scale(2, 2);
   draw(ctx, state);
   $('#name').textContent = `Room ${index + 1} of ${total}: ${room.name}`;
   $('#hint').textContent = room.hint;

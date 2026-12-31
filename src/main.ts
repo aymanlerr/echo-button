@@ -1,5 +1,6 @@
 import { animator, type Motion } from './animate.ts';
 import { CELL, draw } from './draw.ts';
+import { isMusicOff, startMusic, toggleMusic } from './music.ts';
 import { isMuted, play, toggleMute, type Sound } from './sound.ts';
 import { pixelTitle } from './title.ts';
 import { groupOn, start, step, won, type Input, type State } from './game.ts';
@@ -209,6 +210,18 @@ soundButton.addEventListener('click', () => {
   play(['press']);
 });
 showSound();
+
+const musicButton = $<HTMLButtonElement>('#music');
+function showMusic(): void {
+  musicButton.textContent = isMusicOff() ? '♫ Music off' : '♫ Music on';
+}
+musicButton.addEventListener('click', () => {
+  toggleMusic();
+  showMusic();
+});
+showMusic();
+// Browsers only allow audio after the player presses something.
+for (const type of ['keydown', 'click']) addEventListener(type, startMusic);
 
 $('#skip').addEventListener('click', () => {
   if (index < rooms.length) return enter(unsolved(rooms.length));

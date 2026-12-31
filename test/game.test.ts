@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { groupOn, start, step, won, type Input, type State } from '../src/game.ts';
+import { groupOn, nextEchoes, start, step, won, type Input, type State } from '../src/game.ts';
 import { parseRoom, type EchoKind, type Room, type RoomSource } from '../src/room.ts';
-import { rooms } from '../src/rooms.ts';
+import { randomRooms, rooms } from '../src/rooms.ts';
 
 const first = rooms[0]!;
 const play = (inputs: readonly Input[], state: State = start(first)) => inputs.reduce(step, state);
@@ -83,6 +83,15 @@ test('each kind of echo replays a run in its own way', () => {
   assert.equal(after('plain'), 3);
   assert.equal(after('mirror'), 1);
   assert.equal(after('loop'), 5);
+});
+
+test('the preview of the echoes is exactly where they go', () => {
+  for (const room of [...rooms, ...randomRooms]) {
+    fuzz(room, (state, input, next) => {
+      const moved = input !== 'restart' && input !== 'reset' && !won(state);
+      if (moved) assert.deepEqual(next.echoes, nextEchoes(state));
+    });
+  }
 });
 
 test('a broken room is rejected', () => {

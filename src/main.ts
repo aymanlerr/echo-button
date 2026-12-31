@@ -1,5 +1,6 @@
 import { animator, type Motion } from './animate.ts';
 import { CELL, draw } from './draw.ts';
+import { isMuted, play, toggleMute, type Sound } from './sound.ts';
 import { pixelTitle } from './title.ts';
 import { groupOn, start, step, won, type Input, type State } from './game.ts';
 import { parseResults, record, result, shareText, type Results } from './results.ts';
@@ -140,7 +141,23 @@ function act(input: Input): void {
     input === 'restart' || input === 'reset' ? 'rewind'
     : directions[input] && !moved && !won(before) ? 'bump'
     : 'step';
+  play(soundsFor(input, motion, before));
   show(motion, input);
+}
+
+/** What just happened, as sounds. */
+function soundsFor(input: Input, motion: Motion, before: State): Sound[] {
+  if (input === 'restart' || input === 'reset') return before === state ? [] : ['rewind'];
+  if (input === 'undo') return ['undo'];
+  if (won(state)) return won(before) ? [] : ['win'];
+  const sounds: Sound[] = [motion === 'bump' ? 'bump' : 'step'];
+  if (state.charge.some((charge, i) => charge > 0 && !before.charge[i])) sounds.push('press');
+  const open = (at: State) => new Set(at.room.doors.filter((d) => groupOn(at, d.group)).map((d) => d.group));
+  const was = open(before);
+  const now = open(state);
+  if ([...now].some((group) => !was.has(group))) sounds.push('open');
+  if ([...was].some((group) => !now.has(group))) sounds.push('shut');
+  return sounds;
 }
 
 async function share(): Promise<void> {
@@ -166,6 +183,20 @@ document.querySelectorAll<HTMLButtonElement>('[data-input]').forEach((button) =>
 $('#next').addEventListener('click', () => enter(index + 1));
 $('#share').addEventListener('click', () => void share());
 
+const help = $<HTMLDialogElement>('#help');
+$('#help-button').addEventListener('click', () => help.showModal());
+
+const soundButton = $<HTMLButtonElement>('#sound');
+function showSound(): void {
+  soundButton.textContent = isMuted() ? '♪ Sound off' : '♪ Sound on';
+}
+soundButton.addEventListener('click', () => {
+  toggleMute();
+  showSound();
+  play(['press']);
+});
+showSound();
+
 $('#skip').addEventListener('click', () => {
   if (index < rooms.length) return enter(unsolved(rooms.length));
   const first = unsolved(0);
@@ -175,8 +206,10 @@ $('#skip').addEventListener('click', () => {
 addEventListener('keydown', (event) => {
   // Leave browser shortcuts such as Ctrl+R alone, and let Space press a focused button.
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (help.open) return; // The help panel has the keyboard; Escape closes it.
   if (event.key === ' ' && event.target instanceof HTMLButtonElement) return;
   const name = event.key.toLowerCase();
+  if (name === 'h' || name === '?') return help.showModal();
   if (name === 'n' && won(state) && index + 1 < total) return enter(index + 1);
   const input = keys[name];
   if (!input) return;

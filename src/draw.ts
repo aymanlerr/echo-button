@@ -1,4 +1,4 @@
-import { buttonOn, groupOn, type State } from './game.ts';
+import { buttonOn, groupOn, nextEchoes, won, type State } from './game.ts';
 import { key, same, type EchoKind, type Pos } from './room.ts';
 
 export const CELL = 64;
@@ -160,6 +160,35 @@ export function draw(ctx: CanvasRenderingContext2D, state: State, frame: Frame):
     rect(x + dx! - 11, y + dy! - 9, 22, 18, ink.teal, 6);
     text(`${i + 1}${marks[echo.kind]}`, x + dx!, y + dy!, ink.dark, 13);
   });
+
+  // What each echo will do on your next move: an arrow if it steps, bars if it waits, a square when done.
+  if (!won(state)) {
+    nextEchoes(state).forEach((next, i) => {
+      const echo = state.echoes[i]!;
+      // Only once it has arrived on screen, so the sign does not run ahead of it.
+      if (!same(frame.echoes[i]!, echo.pos)) return;
+      const [x, y] = centre(echo.pos);
+      if (!same(next.pos, echo.pos)) {
+        const dx = next.pos.x - echo.pos.x;
+        const dy = next.pos.y - echo.pos.y;
+        ctx.beginPath();
+        ctx.moveTo(x + dx * 42, y + dy * 42);
+        ctx.lineTo(x + dx * 29 - dy * 10, y + dy * 29 - dx * 10);
+        ctx.lineTo(x + dx * 29 + dy * 10, y + dy * 29 + dx * 10);
+        ctx.closePath();
+        ctx.fillStyle = ink.teal;
+        ctx.strokeStyle = ink.dark;
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        const done = echo.kind !== 'loop' && state.run.length >= echo.moves.length;
+        rect(x + 12, y + 10, 17, 17, ink.dark, 4);
+        if (done) rect(x + 16, y + 14, 9, 9, ink.teal);
+        else for (const bar of [16, 22]) rect(x + bar, y + 14, 3, 9, ink.teal);
+      }
+    });
+  }
 
   walker(frame.player, ink.cream, ink.dark, frame.facing);
   // A marker over your head tells you apart from your echoes.

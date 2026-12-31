@@ -23,7 +23,11 @@
       button:disabled { opacity: 0.35; cursor: default; }
       header { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
       header { align-items: center; }
-      #skip { min-height: 30px; font-size: 12px; }
+      .tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+      .tools button { min-height: 30px; font-size: 12px; }
+      dialog { max-width: min(440px, 92vw); max-height: 90dvh; overflow: auto; padding: 16px; border: 2px solid var(--amber); border-radius: 12px; background: var(--panel); color: var(--cream); text-align: center; }
+      dialog::backdrop { background: #000b; }
+      dialog p { margin: 8px 0 14px; }
       main { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
       .board, .controls { display: flex; flex-direction: column; gap: 6px; }
       .board { flex: 1; min-height: 0; }
@@ -65,7 +69,7 @@
       @media (max-width: 600px) and (orientation: portrait) {
         body { gap: 6px; padding: 8px 10px 10px; background: linear-gradient(160deg, #ded4bf, #b9ad95); }
         h1, #tagline, .keys { display: none; }
-        #skip { min-height: 26px; font-size: 11px; }
+        .tools button { min-height: 28px; font-size: 11px; padding: 0 8px; }
         main { gap: 8px; }
         /* The screen and its bezel. */
         .board { gap: 4px; padding: 6px 8px 8px; border-radius: 12px 12px 34px 12px; background: #3b3a42; box-shadow: inset 0 0 0 2px #24232a, 0 3px 0 #8d826d; }
@@ -97,7 +101,11 @@
     <header>
       <h1 aria-label="Echo Button">Echo Button</h1>
       <p id="tagline">Reach the exit. You will need your past selves.</p>
-      <button id="skip"></button>
+      <div class="tools">
+        <button id="skip"></button>
+        <button id="help-button">? Help</button>
+        <button id="sound"></button>
+      </div>
     </header>
     <main>
       <div class="board">
@@ -127,6 +135,17 @@
         <p class="keys">Arrows or WASD move · Space waits · Z undoes · R rewinds, keeping your run as an echo · X starts over · N next room</p>
       </div>
     </main>
+    <dialog id="help" aria-labelledby="help-title">
+      <h2 id="help-title">How to play</h2>
+      <p>Get to the <b>EXIT</b>. A door is open while every button with its letter is on.</p>
+      <p>You are alone, so use <b>Rewind</b>: the run you just walked becomes an <b>echo</b> that repeats it, one step each time you move.</p>
+      <h2>Signs on an echo</h2>
+      <p>▶ where it steps next · ‖ it stays this turn · ■ it has finished<br />↻ loop echo: repeats for ever · ⇄ mirror echo: left and right swapped</p>
+      <p>A button showing ⏱ is a timer: it stays on for a few moves after you leave.</p>
+      <h2>Controls</h2>
+      <p>Arrows or WASD move · Space waits · Z undoes · R rewinds<br />X starts the room over · N next room · H help<br />On a phone, use the buttons.</p>
+      <form method="dialog"><button>Close</button></form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

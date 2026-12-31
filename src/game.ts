@@ -51,11 +51,16 @@ export function walk(room: Room, open: (group: Group) => boolean, from: Pos, mov
   return outside || shut || room.walls.has(key(to)) ? from : to;
 }
 
+const mover = (state: State) => (from: Pos, move: Move) =>
+  walk(state.room, (group) => groupOn(state, group), from, move);
+
+/** Where the echoes will be after your next move. Your move cannot change it. */
+export const nextEchoes = (state: State): readonly Echo[] => moveEchoes(state.echoes, state.run.length, mover(state));
+
 /** One tick. Everyone moves at once, against the doors as they were when the tick began. */
 function tick(state: State, move: Move): State {
-  const go = (from: Pos, m: Move) => walk(state.room, (group) => groupOn(state, group), from, m);
-  const player = go(state.player, move);
-  const echoes = moveEchoes(state.echoes, state.run.length, go);
+  const player = mover(state)(state.player, move);
+  const echoes = nextEchoes(state);
   const charge = recharge(state.room, state.charge, [player, ...echoes.map((echo) => echo.pos)]);
   return { ...state, player, echoes, charge, run: [...state.run, move] };
 }

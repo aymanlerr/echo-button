@@ -68,6 +68,12 @@ function place(): number {
 }
 
 let index = place();
+
+/** Rewinds and start-overs in this room. Past a few more than it needs, you may skip it. */
+let tries = 0;
+const SPARE_TRIES = 3;
+const maySkip = (): boolean =>
+  !won(state) && index + 1 < total && tries >= state.room.echoes.length + SPARE_TRIES;
 let state: State = start(roomAt(index));
 /** The state before the last rewind or reset, so that one undo can bring it back. */
 let rewound: State | null = null;
@@ -103,12 +109,15 @@ function show(motion: Motion = 'none', input?: Input): void {
         chip('Next', next ?? 'none left'),
       ].join(' ');
   $('#skip').textContent = randomised ? `◀ Back to the first ${rooms.length} rooms` : `Skip the first ${rooms.length} rooms ▶▶`;
-  $<HTMLButtonElement>('#next').disabled = !won(state) || index + 1 >= total;
+  const onward = $<HTMLButtonElement>('#next');
+  onward.textContent = maySkip() ? 'Skip room' : 'Next room';
+  onward.disabled = !maySkip() && (!won(state) || index + 1 >= total);
   $<HTMLButtonElement>('#share').disabled = !won(state);
 }
 
 function enter(next: number): void {
   index = next;
+  tries = 0;
   state = start(roomAt(index));
   rewound = null;
   $('#shared').textContent = '';
@@ -123,6 +132,10 @@ function enter(next: number): void {
 
 function act(input: Input): void {
   const before = state;
+  // Only count a try that threw something away.
+  if ((input === 'restart' && before.run.length > 0) || (input === 'reset' && (before.run.length > 0 || before.echoes.length > 0))) {
+    tries++;
+  }
   if (input === 'undo' && rewound) {
     state = rewound;
     rewound = null;
